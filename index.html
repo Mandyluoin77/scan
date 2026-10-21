@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>סורק | בודקים לפני שלוחצים</title>
+<meta name="description" content="קיבלתם SMS חשוד או קובץ מוזר? בדקו אותו מול VirusTotal וניתוח הונאות לפני שאתם לוחצים.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #EEF1F6;
+    --surface: #FFFFFF;
+    --ink: #16213A;
+    --muted: #55607A;
+    --line: #D3D9E5;
+    --accent: #2B4FD8;
+    --accent-ink: #FFFFFF;
+    --bubble: #DCE4FB;
+    --safe: #1F7A4D;
+    --safe-bg: #E3F3EA;
+    --warn: #8F5400;
+    --warn-bg: #FCEFD9;
+    --danger: #B3261E;
+    --danger-bg: #FBE4E2;
+    --unknown: #4B5568;
+    --unknown-bg: #E7EAF0;
+    --focus: #2B4FD8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0F1626;
+      --surface: #18213A;
+      --ink: #E8ECF5;
+      --muted: #A3AEC6;
+      --line: #2C3756;
+      --accent: #7D98FF;
+      --accent-ink: #0F1626;
+      --bubble: #22305A;
+      --safe: #6FD3A0;
+      --safe-bg: #143326;
+      --warn: #F2B866;
+      --warn-bg: #3A2A10;
+      --danger: #FF8A80;
+      --danger-bg: #3D1715;
+      --unknown: #B7C0D4;
+      --unknown-bg: #242D45;
+      --focus: #9DB1FF;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0F1626;
+    --surface: #18213A;
+    --ink: #E8ECF5;
+    --muted: #A3AEC6;
+    --line: #2C3756;
+    --accent: #7D98FF;
+    --accent-ink: #0F1626;
+    --bubble: #22305A;
+    --safe: #6FD3A0;
+    --safe-bg: #143326;
+    --warn: #F2B866;
+    --warn-bg: #3A2A10;
+    --danger: #FF8A80;
+    --danger-bg: #3D1715;
+    --unknown: #B7C0D4;
+    --unknown-bg: #242D45;
+    --focus: #9DB1FF;
+  }
+
+  * { box-sizing: border-box; }
+  :root {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans Hebrew", "Segoe UI", Arial, sans-serif;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 20px 48px;
+  }
+
+  /* Header */
+  .brand {
+    font-family: "Secular One", "IBM Plex Sans Hebrew", Arial, sans-serif;
+    font-size: 1.05rem;
+    color: var(--accent);
+    margin: 0 0 18px;
+  }
+  h1 {
+    font-family: "Secular One", "IBM Plex Sans Hebrew", Arial, sans-serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 7vw, 2.75rem);
+    line-height: 1.15;
+    margin: 0 0 12px;
+  }
+  .lede {
+    color: var(--muted);
+    margin: 0 0 28px;
+    max-width: 34em;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 22px;
+  }
+  .tab {
+    font: inherit;
+    font-weight: 600;
+    font-size: 1rem;
+    padding: 12px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .panel[hidden] { display: none; }
+
+  /* Message bubble input */
+  label.field-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .bubble {
+    width: 100%;
+    min-height: 150px;
+    resize: vertical;
+    font: inherit;
+    color: var(--ink);
+    background: var(--bubble);
+    border: 2px solid transparent;
+    border-radius: 22px 22px 22px 6px;
+    padding: 16px 18px;
+  }
+  .bubble::placeholder { color: var(--muted); }
+  .bubble:focus { border-color: var(--accent); outline: none; }
+
+  .btn {
+    font: inherit;
+    font-weight: 600;
+    font-size: 1.1rem;
+    width: 100%;
+    margin-top: 14px;
+    padding: 15px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    cursor: pointer;
+  }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  .btn.secondary {
+    width: auto;
+    margin: 0;
+    padding: 11px 18px;
+    font-size: 1rem;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* File drop zone */
+  .drop {
+    display: block;
+    border: 2px dashed var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    padding: 34px 20px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .drop.over { border-color: var(--accent); background: var(--bubble); }
+  .drop strong { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: .95rem; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .drop:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  details.hash-entry {
+    margin-top: 16px;
+    color: var(--muted);
+  }
+  details.hash-entry summary { cursor: pointer; font-size: .95rem; }
+  .hash-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .hash-row input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: .9rem;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    direction: ltr;
+    text-align: left;
+  }
+
+  /* Results */
+  .result { margin-top: 26px; }
+  .result:empty { display: none; }
+  .status {
+    color: var(--muted);
+    padding: 14px 0;
+  }
+  .error {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-weight: 500;
+  }
+
+  .verdict {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 24px 20px 20px;
+  }
+  .stamp {
+    display: inline-block;
+    font-family: "Secular One", "IBM Plex Sans Hebrew", Arial, sans-serif;
+    font-size: clamp(2rem, 9vw, 3rem);
+    line-height: 1.1;
+    padding: 10px 20px 12px;
+    border: 4px solid currentColor;
+    border-radius: 10px;
+    transform: rotate(-2deg);
+    animation: stamp-in .35s cubic-bezier(.2, .9, .3, 1.3) both;
+  }
+  @keyframes stamp-in {
+    from { opacity: 0; transform: rotate(-2deg) scale(1.35); }
+    to { opacity: 1; transform: rotate(-2deg) scale(1); }
+  }
+  .v-danger .stamp { color: var(--danger); background: var(--danger-bg); }
+  .v-warn .stamp { color: var(--warn); background: var(--warn-bg); }
+  .v-safe .stamp { color: var(--safe); background: var(--safe-bg); }
+  .v-unknown .stamp { color: var(--unknown); background: var(--unknown-bg); }
+
+  .verdict-line {
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 18px 0 0;
+  }
+
+  .block { margin-top: 22px; }
+  .block h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  .block ul {
+    margin: 0;
+    padding-inline-start: 1.2em;
+  }
+  .block li { margin-bottom: 4px; }
+  .advice {
+    background: var(--bubble);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .link-row {
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  .link-row:first-of-type { border-top: 0; padding-top: 0; }
+  .link-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .chip {
+    font-size: .85rem;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  .chip.v-danger { color: var(--danger); background: var(--danger-bg); }
+  .chip.v-warn { color: var(--warn); background: var(--warn-bg); }
+  .chip.v-safe { color: var(--safe); background: var(--safe-bg); }
+  .chip.v-unknown { color: var(--unknown); background: var(--unknown-bg); }
+  .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: "IBM Plex Sans Hebrew", Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+  .small { color: var(--muted); font-size: .95rem; margin: 4px 0 0; }
+  a { color: var(--accent); }
+
+  .meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 14px;
+    font-size: .95rem;
+  }
+  .meta dt { color: var(--muted); }
+  .meta dd { margin: 0; overflow-wrap: anywhere; }
+
+  footer {
+    margin-top: 40px;
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  footer p { margin: 0 0 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="brand">scan.mandylion</p>
+    <h1>קיבלתם הודעה מוזרה? בודקים לפני שלוחצים.</h1>
+    <p class="lede">מדביקים SMS חשוד או בוחרים קובץ, ומקבלים תשובה ברורה: מסוכן, חשוד או שלא נמצאה סכנה.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="סוג בדיקה">
+    <button class="tab" role="tab" id="tab-sms" aria-selected="true" aria-controls="panel-sms">הודעה חשודה</button>
+    <button class="tab" role="tab" id="tab-file" aria-selected="false" aria-controls="panel-file" tabindex="-1">קובץ חשוד</button>
+  </div>
+
+  <main>
+    <section class="panel" id="panel-sms" role="tabpanel" aria-labelledby="tab-sms">
+      <label class="field-label" for="sms-input">ההודעה שקיבלתם</label>
+      <textarea id="sms-input" class="bubble" maxlength="2000"
+        placeholder="למשל: החבילה שלך מעוכבת במכס, יש להסדיר תשלום של 4.90 ש״ח בקישור..."></textarea>
+      <button class="btn" id="sms-btn" type="button">בדיקת ההודעה</button>
+      <div class="result" id="sms-result" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="panel-file" role="tabpanel" aria-labelledby="tab-file" hidden>
+      <label class="drop" id="drop">
+        <input type="file" id="file-input">
+        <strong>בחירת קובץ לבדיקה</strong>
+        <span>או גררו קובץ לכאן. הקובץ עצמו לא יוצא מהמכשיר.</span>
+      </label>
+
+      <details class="hash-entry">
+        <summary>יש לכם hash? אפשר להדביק אותו ישירות</summary>
+        <div class="hash-row">
+          <input type="text" id="hash-input" placeholder="MD5 / SHA-1 / SHA-256" aria-label="Hash לבדיקה" spellcheck="false" autocomplete="off">
+          <button class="btn secondary" id="hash-btn" type="button">בדיקה</button>
+        </div>
+      </details>
+
+      <div class="result" id="file-result" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>קבצים לא נשלחים לשום מקום. הדפדפן מחשב להם טביעת אצבע דיגיטלית, ורק היא נבדקת מול VirusTotal.</p>
+    <p>הודעות נשלחות לניתוח ולא נשמרות אצלנו.</p>
+    <p>הבדיקה עוזרת, אבל לא מחליפה שיקול דעת. בנק, דואר ישראל או רשות המסים לא יבקשו פרטי אשראי ב-SMS.</p>
+  </footer>
+</div>
+
+<script>
+  const API = 'https://scan-server-qbbu.onrender.com';
+  const MAX_FILE_MB = 300;
+
+  const VERDICTS = {
+    dangerous: { word: 'מסוכן', cls: 'v-danger', chip: 'מסוכן',
+      line: 'אל תלחצו על קישורים ואל תפתחו קבצים מההודעה הזו.' },
+    suspicious: { word: 'חשוד', cls: 'v-warn', chip: 'חשוד',
+      line: 'עדיף לא ללחוץ. אם יש ספק, פנו לגוף ישירות דרך האתר או האפליקציה הרשמיים.' },
+    safe: { word: 'לא נמצאה סכנה', cls: 'v-safe', chip: 'נקי',
+      line: 'לא מצאנו סימני הונאה. בכל מקרה, אל תמסרו פרטי אשראי בעקבות הודעה.' },
+    clean: { word: 'לא נמצאה סכנה', cls: 'v-safe', chip: 'נקי',
+      line: 'אף מנוע סריקה לא סימן את זה כזדוני.' },
+    unknown: { word: 'אין מספיק מידע', cls: 'v-unknown', chip: 'לא מוכר',
+      line: 'לא הצלחנו לקבוע. אם ההודעה הגיעה ממקור לא צפוי, התייחסו אליה בחשדנות.' }
+  };
+
+  const $ = sel => document.querySelector(sel);
+
+  function el(tag, attrs = {}, ...kids) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (value == null || value === false) continue;
+      if (key === 'class') node.className = value;
+      else node.setAttribute(key, value === true ? '' : value);
+    }
+    for (const kid of kids.flat()) {
+      if (kid == null || kid === false) continue;
+      node.append(kid instanceof Node ? kid : String(kid));
+    }
+    return node;
+  }
+
+  function safeVtLink(url) {
+    return typeof url === 'string' && url.startsWith('https://www.virustotal.com/') ? url : null;
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    return isNaN(d) ? null : d.toLocaleDateString('he-IL');
+  }
+
+  function totalEngines(stats = {}) {
+    return Object.values(stats).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  }
+
+  // ---------- Wake the server early (free Render instance sleeps) ----------
+  fetch(API + '/health').catch(() => {});
+
+  // ---------- API ----------
+  async function callApi(path, options, statusTarget) {
+    const slowTimer = setTimeout(() => {
+      statusTarget.replaceChildren(el('p', { class: 'status' },
+        'השרת מתעורר משינה. בפעם הראשונה זה יכול לקחת עד דקה...'));
+    }, 4000);
+
+    try {
+      const res = await fetch(API + path, { ...options, signal: AbortSignal.timeout(90000) });
+      let data = null;
+      try { data = await res.json(); } catch { data = null; }
+      if (!res.ok) throw new Error((data && data.error) || `השרת החזיר שגיאה ${res.status}. נסו שוב.`);
+      return data;
+    } catch (err) {
+      if (err.name === 'TimeoutError') throw new Error('השרת לא ענה בזמן. נסו שוב בעוד דקה.');
+      if (err instanceof TypeError) throw new Error('אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.');
+      throw err;
+    } finally {
+      clearTimeout(slowTimer);
+    }
+  }
+
+  function showError(target, message) {
+    target.replaceChildren(el('p', { class: 'error', role: 'alert' }, message));
+  }
+
+  function setBusy(button, busy, busyText) {
+    if (busy) {
+      button.dataset.label = button.textContent;
+      button.textContent = busyText;
+      button.disabled = true;
+    } else {
+      button.textContent = button.dataset.label || button.textContent;
+      button.disabled = false;
+    }
+  }
+
+  function verdictBlock(key, line) {
+    const v = VERDICTS[key] || VERDICTS.unknown;
+    return el('div', { class: `verdict ${v.cls}` },
+      el('div', { class: 'stamp' }, v.word),
+      el('p', { class: 'verdict-line' }, line || v.line)
+    );
+  }
+
+  // ---------- Tabs ----------
+  const tabs = [$('#tab-sms'), $('#tab-file')];
+  function selectTab(tab) {
+    for (const t of tabs) {
+      const selected = t === tab;
+      t.setAttribute('aria-selected', String(selected));
+      t.tabIndex = selected ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !selected;
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const next = tabs[(i + 1) % tabs.length];
+      selectTab(next);
+      next.focus();
+    });
+  });
+
+  // ---------- SMS ----------
+  const smsInput = $('#sms-input');
+  const smsBtn = $('#sms-btn');
+  const smsResult = $('#sms-result');
+
+  smsBtn.addEventListener('click', async () => {
+    const text = smsInput.value.trim();
+    if (!text) {
+      showError(smsResult, 'הדביקו בתיבה את ההודעה שקיבלתם, ואז לחצו על בדיקה.');
+      smsInput.focus();
+      return;
+    }
+
+    setBusy(smsBtn, true, 'בודק...');
+    smsResult.replaceChildren(el('p', { class: 'status' }, 'בודק את ההודעה ואת הקישורים שבה...'));
+
+    try {
+      const data = await callApi('/api/sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      }, smsResult);
+      renderSms(data);
+    } catch (err) {
+      showError(smsResult, err.message);
+    } finally {
+      setBusy(smsBtn, false);
+    }
+  });
+
+  function renderSms(data) {
+    const ai = data.ai;
+    const parts = [verdictBlock(data.overall, ai && ai.summary)];
+
+    if (ai && ai.reasons && ai.reasons.length) {
+      parts.push(el('div', { class: 'block' },
+        el('h2', {}, 'מה שמנו לב'),
+        el('ul', {}, ai.reasons.map(r => el('li', {}, r)))
+      ));
+    }
+
+    if (ai && ai.advice) {
+      parts.push(el('div', { class: 'block' },
+        el('h2', {}, 'מה לעשות'),
+        el('p', { class: 'advice' }, ai.advice)
+      ));
+    }
+
+    const urls = Array.isArray(data.urls) ? data.urls : [];
+    const linksBlock = el('div', { class: 'block' }, el('h2', {}, 'הקישורים בהודעה'));
+    if (!urls.length) {
+      linksBlock.append(el('p', { class: 'small' }, 'לא נמצאו קישורים בהודעה.'));
+    } else {
+      for (const r of urls) linksBlock.append(linkRow(r));
+    }
+    parts.push(linksBlock);
+
+    if (!ai) {
+      parts.push(el('p', { class: 'small block' },
+        'ניתוח הטקסט לא זמין כרגע, ולכן התוצאה מבוססת על בדיקת הקישורים בלבד.'));
+    }
+
+    smsResult.replaceChildren(...parts);
+  }
+
+  function linkRow(r) {
+    const v = VERDICTS[r.verdict] || VERDICTS.unknown;
+    let detail;
+    if (r.error === 'quota') {
+      detail = 'הקישור לא נבדק כי השרת עמוס. נסו שוב בעוד דקה.';
+    } else if (r.error) {
+      detail = 'הבדיקה של הקישור נכשלה.';
+    } else if (!r.found) {
+      detail = 'VirusTotal לא מכיר את הכתובת. כתובת חדשה ולא מוכרת היא לפעמים סימן להונאה.';
+    } else {
+      const total = totalEngines(r.stats);
+      const mal = (r.stats && r.stats.malicious) || 0;
+      detail = r.source === 'domain'
+        ? `הכתובת המלאה לא נסרקה. האתר עצמו סומן כזדוני על ידי ${mal} מתוך ${total} מנועי סריקה.`
+        : `${mal} מתוך ${total} מנועי סריקה סימנו את הקישור כזדוני.`;
+      const created = fmtDate(r.domainCreated);
+      if (created) detail += ` האתר נרשם ב-${created}.`;
+    }
+
+    const link = safeVtLink(r.link);
+    return el('div', { class: 'link-row' },
+      el('div', { class: 'link-head' },
+        el('span', { class: 'ltr' }, r.domain || r.url),
+        el('span', { class: `chip ${v.cls}` }, v.chip)
+      ),
+      el('p', { class: 'small' }, detail),
+      link ? el('p', { class: 'small' },
+        el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, 'לדוח המלא ב-VirusTotal')) : null
+    );
+  }
+
+  // ---------- File ----------
+  const drop = $('#drop');
+  const fileInput = $('#file-input');
+  const fileResult = $('#file-result');
+  const hashInput = $('#hash-input');
+  const hashBtn = $('#hash-btn');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(evt => drop.addEventListener(evt, e => {
+    e.preventDefault();
+    drop.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(evt => drop.addEventListener(evt, e => {
+    e.preventDefault();
+    drop.classList.remove('over');
+  }));
+  drop.addEventListener('drop', e => {
+    const file = e.dataTransfer && e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  async function sha256Hex(file) {
+    const buffer = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', buffer);
+    return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function handleFile(file) {
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      showError(fileResult, `הקובץ גדול מ-${MAX_FILE_MB}MB. בחרו קובץ קטן יותר או הדביקו את ה-hash שלו.`);
+      return;
+    }
+    fileResult.replaceChildren(el('p', { class: 'status' }, `מחשב טביעת אצבע ל-${file.name}...`));
+
+    let hash;
+    try {
+      hash = await sha256Hex(file);
+    } catch {
+      showError(fileResult, 'לא הצלחנו לקרוא את הקובץ. נסו לבחור אותו שוב.');
+      return;
+    }
+    await lookupHash(hash, file.name);
+  }
+
+  hashBtn.addEventListener('click', () => {
+    const hash = hashInput.value.trim().toLowerCase();
+    if (!/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/.test(hash)) {
+      showError(fileResult, 'ה-hash לא תקין. צריך MD5, SHA-1 או SHA-256.');
+      hashInput.focus();
+      return;
+    }
+    lookupHash(hash, null);
+  });
+  hashInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') hashBtn.click();
+  });
+
+  async function lookupHash(hash, fileName) {
+    setBusy(hashBtn, true, 'בודק...');
+    fileResult.replaceChildren(el('p', { class: 'status' }, 'בודק מול VirusTotal...'));
+    try {
+      const data = await callApi(`/api/hash/${hash}`, {}, fileResult);
+      renderFile(data, fileName);
+    } catch (err) {
+      showError(fileResult, err.message);
+    } finally {
+      setBusy(hashBtn, false);
+    }
+  }
+
+  function renderFile(data, fileName) {
+    if (!data.found) {
+      fileResult.replaceChildren(
+        verdictBlock('unknown', 'VirusTotal לא מכיר את הקובץ. זה לא אומר שהוא בטוח, רק שאף אחד לא סרק אותו עד היום. אם הוא הגיע ממקור לא צפוי, אל תפתחו אותו.'),
+        el('dl', { class: 'meta block' },
+          fileName ? [el('dt', {}, 'קובץ'), el('dd', {}, fileName)] : null,
+          el('dt', {}, 'Hash'), el('dd', { class: 'ltr' }, data.hash)
+        )
+      );
+      return;
+    }
+
+    const total = totalEngines(data.stats);
+    const mal = (data.stats && data.stats.malicious) || 0;
+    const line = data.verdict === 'clean'
+      ? `אף אחד מ-${total} מנועי הסריקה לא סימן את הקובץ כזדוני.`
+      : `${mal} מתוך ${total} מנועי סריקה סימנו את הקובץ כזדוני.`;
+
+    const parts = [verdictBlock(data.verdict, line)];
+
+    if (data.detections && data.detections.length) {
+      parts.push(el('div', { class: 'block' },
+        el('h2', {}, 'מה המנועים מצאו'),
+        el('ul', {}, data.detections.slice(0, 6).map(d =>
+          el('li', {}, `${d.engine}: `, el('span', { class: 'ltr' }, d.result))))
+      ));
+    }
+
+    const firstSeen = fmtDate(data.firstSeen);
+    const link = safeVtLink(data.link);
+    parts.push(el('dl', { class: 'meta block' },
+      fileName ? [el('dt', {}, 'קובץ'), el('dd', {}, fileName)] : null,
+      data.type ? [el('dt', {}, 'סוג'), el('dd', { class: 'ltr' }, data.type)] : null,
+      firstSeen ? [el('dt', {}, 'נראה לראשונה'), el('dd', {}, firstSeen)] : null,
+      el('dt', {}, 'SHA-256'), el('dd', { class: 'ltr' }, data.sha256 || data.hash)
+    ));
+
+    if (link) {
+      parts.push(el('p', { class: 'small block' },
+        el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, 'לדוח המלא ב-VirusTotal')));
+    }
+
+    fileResult.replaceChildren(...parts);
+  }
+</script>
+</body>
+</html>
