@@ -241,6 +241,29 @@
     padding: 14px 16px;
     font-weight: 500;
   }
+  .caution {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-weight: 500;
+  }
+
+  .scan-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 18px 20px;
+  }
+  .scan-box p { margin: 0 0 12px; }
+  .consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .consent input { width: 20px; height: 20px; margin-top: 4px; flex: none; accent-color: var(--accent); }
 
   .verdict {
     background: var(--surface);
@@ -284,7 +307,7 @@
     margin: 0;
     padding-inline-start: 1.2em;
   }
-  .block li { margin-bottom: 4px; }
+  .block li { margin-bottom: 6px; }
   .advice {
     background: var(--bubble);
     border-radius: 12px;
@@ -368,7 +391,7 @@
       <label class="drop" id="drop">
         <input type="file" id="file-input">
         <strong>בחירת קובץ לבדיקה</strong>
-        <span>או גררו קובץ לכאן. הקובץ עצמו לא יוצא מהמכשיר.</span>
+        <span>או גררו קובץ לכאן. הקובץ עצמו לא יוצא מהמכשיר בלי אישור שלכם.</span>
       </label>
 
       <details class="hash-entry">
@@ -384,7 +407,7 @@
   </main>
 
   <footer>
-    <p>קבצים לא נשלחים לשום מקום. הדפדפן מחשב להם טביעת אצבע דיגיטלית, ורק היא נבדקת מול VirusTotal.</p>
+    <p>הדפדפן מחשב לקבצים טביעת אצבע דיגיטלית, ורק היא נבדקת מול VirusTotal. הקובץ עצמו נשלח רק אם תבקשו סריקה מלאה ותאשרו זאת.</p>
     <p>הודעות נשלחות לניתוח ולא נשמרות אצלנו.</p>
     <p>הבדיקה עוזרת, אבל לא מחליפה שיקול דעת. בנק, דואר ישראל או רשות המסים לא יבקשו פרטי אשראי ב-SMS.</p>
   </footer>
@@ -393,6 +416,8 @@
 <script>
   const API = 'https://scan-server-qbbu.onrender.com';
   const MAX_FILE_MB = 300;
+  const UPLOAD_MAX_MB = 32;
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   const VERDICTS = {
     dangerous: { word: 'מסוכן', cls: 'v-danger', chip: 'מסוכן',
@@ -406,6 +431,10 @@
     unknown: { word: 'אין מספיק מידע', cls: 'v-unknown', chip: 'לא מוכר',
       line: 'לא הצלחנו לקבוע. אם ההודעה הגיעה ממקור לא צפוי, התייחסו אליה בחשדנות.' }
   };
+
+  // סוגי קבצים שמשמשים הרבה להפצת נוזקות
+  const RISKY_EXT = ['exe', 'scr', 'msi', 'bat', 'cmd', 'com', 'js', 'jse', 'vbs', 'vbe', 'ps1', 'hta',
+    'lnk', 'iso', 'img', 'zip', 'rar', '7z', 'docm', 'xlsm', 'pptm', 'jar', 'apk'];
 
   const $ = sel => document.querySelector(sel);
 
@@ -435,6 +464,11 @@
 
   function totalEngines(stats = {}) {
     return Object.values(stats).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  }
+
+  function fileExt(name) {
+    const m = /\.([a-z0-9]+)$/i.exec(name || '');
+    return m ? m[1].toLowerCase() : '';
   }
 
   // ---------- Wake the server early (free Render instance sleeps) ----------
@@ -477,10 +511,10 @@
     }
   }
 
-  function verdictBlock(key, line) {
+  function verdictBlock(key, line, word) {
     const v = VERDICTS[key] || VERDICTS.unknown;
     return el('div', { class: `verdict ${v.cls}` },
-      el('div', { class: 'stamp' }, v.word),
+      el('div', { class: 'stamp' }, word || v.word),
       el('p', { class: 'verdict-line' }, line || v.line)
     );
   }
@@ -646,7 +680,7 @@
       showError(fileResult, 'לא הצלחנו לקרוא את הקובץ. נסו לבחור אותו שוב.');
       return;
     }
-    await lookupHash(hash, file.name);
+    await lookupHash(hash, file.name, file);
   }
 
   hashBtn.addEventListener('click', () => {
@@ -662,12 +696,12 @@
     if (e.key === 'Enter') hashBtn.click();
   });
 
-  async function lookupHash(hash, fileName) {
+  async function lookupHash(hash, fileName, file) {
     setBusy(hashBtn, true, 'בודק...');
     fileResult.replaceChildren(el('p', { class: 'status' }, 'בודק מול VirusTotal...'));
     try {
       const data = await callApi(`/api/hash/${hash}`, {}, fileResult);
-      renderFile(data, fileName);
+      renderFile(data, fileName, file);
     } catch (err) {
       showError(fileResult, err.message);
     } finally {
@@ -675,15 +709,113 @@
     }
   }
 
-  function renderFile(data, fileName) {
+  // ---------- Full scan (only with explicit consent) ----------
+  function fullScanBlock(file) {
+    const box = el('div', { class: 'block scan-box' }, el('h2', {}, 'רוצים סריקה מלאה?'));
+    if (file.size > UPLOAD_MAX_MB * 1024 * 1024) {
+      box.append(el('p', { class: 'small' },
+        `אפשר לשלוח לסריקה מלאה קבצים עד ${UPLOAD_MAX_MB}MB, והקובץ הזה גדול יותר.`));
+      return box;
+    }
+    box.append(
+      el('p', {}, 'אפשר לשלוח את הקובץ עצמו ל-VirusTotal, ועשרות מנועי אנטי־וירוס יסרקו אותו. זה לוקח בדרך כלל דקה עד שלוש.'),
+      el('p', { class: 'caution' }, 'חשוב: הקובץ יישמר ב-VirusTotal, וחברות אבטחה יוכלו לראות אותו. אל תשלחו חשבוניות, מסמכים אישיים או כל קובץ עם פרטים פרטיים.')
+    );
+    const cb = el('input', { type: 'checkbox', id: 'scan-consent' });
+    const btn = el('button', { class: 'btn', type: 'button', disabled: true }, 'שליחה לסריקה מלאה');
+    cb.addEventListener('change', () => { btn.disabled = !cb.checked; });
+    btn.addEventListener('click', () => fullScan(file, btn));
+    box.append(el('label', { class: 'consent', for: 'scan-consent' }, cb, 'הבנתי, ואין בקובץ מידע אישי'), btn);
+    return box;
+  }
+
+  async function fullScan(file, btn) {
+    setBusy(btn, true, 'שולח...');
+    try {
+      const up = await callApi('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
+        body: file
+      }, fileResult);
+      await pollAnalysis(up.analysisId, file.name);
+    } catch (err) {
+      showError(fileResult, err.message);
+    }
+  }
+
+  async function pollAnalysis(id, fileName) {
+    const started = Date.now();
+    const status = el('p', { class: 'status' });
+    fileResult.replaceChildren(status);
+    const tick = () => {
+      const sec = Math.round((Date.now() - started) / 1000);
+      status.textContent = `הקובץ נשלח. מנועי הסריקה בודקים אותו עכשיו (${sec} שניות). זה לוקח בדרך כלל דקה עד שלוש, השאירו את הדף פתוח.`;
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    let failures = 0;
+    try {
+      for (let i = 0; i < 20; i++) {
+        await sleep(i === 0 ? 15000 : 20000);
+        try {
+          const r = await callApi(`/api/analysis/${encodeURIComponent(id)}`, {}, el('div'));
+          failures = 0;
+          if (r.done) {
+            renderFile(r, fileName, null);
+            return;
+          }
+        } catch (err) {
+          failures++;
+          if (failures >= 3) throw err;
+        }
+      }
+      showError(fileResult, 'הסריקה לוקחת יותר מהרגיל. בחרו שוב את אותו קובץ בעוד כמה דקות, והתוצאה תופיע.');
+    } catch (err) {
+      showError(fileResult, err.message);
+    } finally {
+      clearInterval(timer);
+    }
+  }
+
+  function renderUnknownFile(data, fileName, file) {
+    const ext = fileExt(fileName);
+    const risky = RISKY_EXT.includes(ext);
+    const parts = [
+      verdictBlock('unknown',
+        'VirusTotal לא מכיר את הקובץ, כלומר אף אחד לא העלה אותו לסריקה עד היום. זה לא אומר שהוא מסוכן, וגם לא שהוא בטוח.',
+        'לא מוכר')
+    ];
+
+    if (risky) {
+      parts.push(el('p', { class: 'caution block' },
+        `שימו לב: קבצי ${ext.toUpperCase()} הם מהסוגים שמשמשים הכי הרבה להפצת נוזקות. אל תפתחו את הקובץ אם לא ציפיתם לו בדיוק ממי ששלח אותו.`));
+    }
+
+    parts.push(el('div', { class: 'block' },
+      el('h2', {}, 'איך להחליט'),
+      el('ul', {},
+        el('li', {}, 'מסמכים אישיים, כמו חשבוניות, קבלות, דפי חשבון ותלושי שכר, כמעט תמיד יופיעו כאן כלא מוכרים. כל אחד מהם ייחודי לכם, ולכן זה תקין.'),
+        el('li', {}, 'השאלה החשובה היא אם ציפיתם לקובץ הזה ממי ששלח אותו. חשבונית מחנות שבדיוק קניתם בה, שהגיעה מהכתובת הרשמית שלה, היא מצב סביר.'),
+        el('li', {}, 'סימני אזהרה: קובץ שלא ציפיתם לו, שולח לא מוכר או כתובת מוזרה, לחץ לפתוח מהר, או מסמך שמבקש "להפעיל תוכן" אחרי שנפתח.')
+      )
+    ));
+
+    parts.push(el('p', { class: 'advice block' },
+      'אם יש ספק, פנו לשולח בערוץ אחר, בטלפון או דרך האתר הרשמי שלו, ושאלו אם הוא באמת שלח את הקובץ.'));
+
+    parts.push(el('dl', { class: 'meta block' },
+      fileName ? [el('dt', {}, 'קובץ'), el('dd', { dir: 'auto' }, fileName)] : null,
+      el('dt', {}, 'Hash'), el('dd', { class: 'ltr' }, data.hash)
+    ));
+
+    if (file) parts.push(fullScanBlock(file));
+
+    fileResult.replaceChildren(...parts);
+  }
+
+  function renderFile(data, fileName, file) {
     if (!data.found) {
-      fileResult.replaceChildren(
-        verdictBlock('unknown', 'VirusTotal לא מכיר את הקובץ. זה לא אומר שהוא בטוח, רק שאף אחד לא סרק אותו עד היום. אם הוא הגיע ממקור לא צפוי, אל תפתחו אותו.'),
-        el('dl', { class: 'meta block' },
-          fileName ? [el('dt', {}, 'קובץ'), el('dd', {}, fileName)] : null,
-          el('dt', {}, 'Hash'), el('dd', { class: 'ltr' }, data.hash)
-        )
-      );
+      renderUnknownFile(data, fileName, file);
       return;
     }
 
@@ -694,6 +826,10 @@
       : `${mal} מתוך ${total} מנועי סריקה סימנו את הקובץ כזדוני.`;
 
     const parts = [verdictBlock(data.verdict, line)];
+
+    if (data.fresh) {
+      parts.push(el('p', { class: 'small block' }, 'הקובץ נסרק עכשיו, לבקשתכם, על ידי מנועי הסריקה של VirusTotal.'));
+    }
 
     if (data.detections && data.detections.length) {
       parts.push(el('div', { class: 'block' },
@@ -706,7 +842,7 @@
     const firstSeen = fmtDate(data.firstSeen);
     const link = safeVtLink(data.link);
     parts.push(el('dl', { class: 'meta block' },
-      fileName ? [el('dt', {}, 'קובץ'), el('dd', {}, fileName)] : null,
+      fileName ? [el('dt', {}, 'קובץ'), el('dd', { dir: 'auto' }, fileName)] : null,
       data.type ? [el('dt', {}, 'סוג'), el('dd', { class: 'ltr' }, data.type)] : null,
       firstSeen ? [el('dt', {}, 'נראה לראשונה'), el('dd', {}, firstSeen)] : null,
       el('dt', {}, 'SHA-256'), el('dd', { class: 'ltr' }, data.sha256 || data.hash)
