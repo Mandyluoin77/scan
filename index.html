@@ -3,56 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://scan-server-qbbu.onrender.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0F1626">
 <title>סורק | בודקים לפני שלוחצים</title>
-<meta name="description" content="קיבלתם SMS חשוד או קובץ מוזר? בדקו אותו מול VirusTotal וניתוח הונאות לפני שאתם לוחצים.">
+<meta name="description" content="קיבלתם SMS חשוד, קישור מפוקפק או קובץ מוזר? בדקו אותו מול VirusTotal וניתוח הונאות לפני שאתם לוחצים.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600&family=Secular+One&display=swap" rel="stylesheet">
 <style>
+  /* Always dark */
   :root {
-    color-scheme: light;
-    --bg: #EEF1F6;
-    --surface: #FFFFFF;
-    --ink: #16213A;
-    --muted: #55607A;
-    --line: #D3D9E5;
-    --accent: #2B4FD8;
-    --accent-ink: #FFFFFF;
-    --bubble: #DCE4FB;
-    --safe: #1F7A4D;
-    --safe-bg: #E3F3EA;
-    --warn: #8F5400;
-    --warn-bg: #FCEFD9;
-    --danger: #B3261E;
-    --danger-bg: #FBE4E2;
-    --unknown: #4B5568;
-    --unknown-bg: #E7EAF0;
-    --focus: #2B4FD8;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --bg: #0F1626;
-      --surface: #18213A;
-      --ink: #E8ECF5;
-      --muted: #A3AEC6;
-      --line: #2C3756;
-      --accent: #7D98FF;
-      --accent-ink: #0F1626;
-      --bubble: #22305A;
-      --safe: #6FD3A0;
-      --safe-bg: #143326;
-      --warn: #F2B866;
-      --warn-bg: #3A2A10;
-      --danger: #FF8A80;
-      --danger-bg: #3D1715;
-      --unknown: #B7C0D4;
-      --unknown-bg: #242D45;
-      --focus: #9DB1FF;
-    }
-  }
-  :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #0F1626;
     --surface: #18213A;
@@ -116,7 +78,7 @@
   /* Tabs */
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
     padding: 6px;
     background: var(--surface);
@@ -360,6 +322,70 @@
   }
   footer p { margin: 0 0 8px; }
 
+  /* Input row for links + paste buttons */
+  .url-input {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: var(--bubble);
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 14px 16px;
+    direction: ltr;
+    text-align: left;
+  }
+  .url-input::placeholder { color: var(--muted); }
+  .url-input:focus { border-color: var(--accent); outline: none; }
+  .tools {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .ghost {
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 500;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .ghost:hover { color: var(--ink); border-color: var(--muted); }
+  .flags {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+  }
+  .flags li {
+    font-size: .95rem;
+    margin-bottom: 4px;
+    padding-inline-start: 1.6em;
+    text-indent: -1.6em;
+  }
+  .flags li.high { color: var(--warn); }
+  .flags li.info { color: var(--muted); }
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .share a, .share button {
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .stamp { animation: none; }
   }
@@ -370,12 +396,13 @@
   <header>
     <p class="brand">scan.mandylion</p>
     <h1>קיבלתם הודעה מוזרה? בודקים לפני שלוחצים.</h1>
-    <p class="lede">מדביקים SMS חשוד או בוחרים קובץ, ומקבלים תשובה ברורה: מסוכן, חשוד או שלא נמצאה סכנה.</p>
+    <p class="lede">מדביקים SMS חשוד, קישור או בוחרים קובץ, ומקבלים תשובה ברורה: מסוכן, חשוד או שלא נמצאה סכנה.</p>
   </header>
 
   <div class="tabs" role="tablist" aria-label="סוג בדיקה">
-    <button class="tab" role="tab" id="tab-sms" aria-selected="true" aria-controls="panel-sms">הודעה חשודה</button>
-    <button class="tab" role="tab" id="tab-file" aria-selected="false" aria-controls="panel-file" tabindex="-1">קובץ חשוד</button>
+    <button class="tab" role="tab" id="tab-sms" aria-selected="true" aria-controls="panel-sms">הודעה</button>
+    <button class="tab" role="tab" id="tab-url" aria-selected="false" aria-controls="panel-url" tabindex="-1">קישור</button>
+    <button class="tab" role="tab" id="tab-file" aria-selected="false" aria-controls="panel-file" tabindex="-1">קובץ</button>
   </div>
 
   <main>
@@ -383,8 +410,25 @@
       <label class="field-label" for="sms-input">ההודעה שקיבלתם</label>
       <textarea id="sms-input" class="bubble" maxlength="2000"
         placeholder="למשל: החבילה שלך מעוכבת במכס, יש להסדיר תשלום של 4.90 ש״ח בקישור..."></textarea>
+      <div class="tools">
+        <button class="ghost paste" type="button" data-target="sms-input" hidden>📋 הדבקה</button>
+        <button class="ghost clear" type="button" data-target="sms-input">ניקוי</button>
+      </div>
       <button class="btn" id="sms-btn" type="button">בדיקת ההודעה</button>
       <div class="result" id="sms-result" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="panel-url" role="tabpanel" aria-labelledby="tab-url" hidden>
+      <label class="field-label" for="url-input">הקישור שקיבלתם</label>
+      <input type="text" id="url-input" class="url-input" inputmode="url" autocomplete="off" autocapitalize="off"
+        spellcheck="false" maxlength="2000" placeholder="https://...">
+      <div class="tools">
+        <button class="ghost paste" type="button" data-target="url-input" hidden>📋 הדבקה</button>
+        <button class="ghost clear" type="button" data-target="url-input">ניקוי</button>
+      </div>
+      <button class="btn" id="url-btn" type="button">בדיקת הקישור</button>
+      <p class="small">טיפ: בטלפון לוחצים לחיצה ארוכה על הקישור בהודעה ובוחרים "העתקה", בלי לפתוח אותו.</p>
+      <div class="result" id="url-result" aria-live="polite"></div>
     </section>
 
     <section class="panel" id="panel-file" role="tabpanel" aria-labelledby="tab-file" hidden>
@@ -408,7 +452,7 @@
 
   <footer>
     <p>הדפדפן מחשב לקבצים טביעת אצבע דיגיטלית, ורק היא נבדקת מול VirusTotal. הקובץ עצמו נשלח רק אם תבקשו סריקה מלאה ותאשרו זאת.</p>
-    <p>הודעות נשלחות לניתוח ולא נשמרות אצלנו.</p>
+    <p>הודעות וקישורים נשלחים לניתוח ולא נשמרים אצלנו. קישור נשלח לסריקה חדשה ב-VirusTotal רק אם תבקשו.</p>
     <p>הבדיקה עוזרת, אבל לא מחליפה שיקול דעת. בנק, דואר ישראל או רשות המסים לא יבקשו פרטי אשראי ב-SMS.</p>
   </footer>
 </div>
@@ -520,7 +564,7 @@
   }
 
   // ---------- Tabs ----------
-  const tabs = [$('#tab-sms'), $('#tab-file')];
+  const tabs = [$('#tab-sms'), $('#tab-url'), $('#tab-file')];
   function selectTab(tab) {
     for (const t of tabs) {
       const selected = t === tab;
@@ -533,11 +577,59 @@
     tab.addEventListener('click', () => selectTab(tab));
     tab.addEventListener('keydown', e => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      const next = tabs[(i + 1) % tabs.length];
+      // RTL: left arrow moves forward
+      const step = e.key === 'ArrowLeft' ? 1 : -1;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
       selectTab(next);
       next.focus();
     });
   });
+
+  // ---------- Paste / clear buttons ----------
+  const canPaste = Boolean(navigator.clipboard && navigator.clipboard.readText);
+  document.querySelectorAll('.paste').forEach(btn => {
+    if (!canPaste) return;
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.target);
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) target.value = text.trim();
+      } catch {
+        // Permission refused: the user can still paste by hand
+      }
+      target.focus();
+    });
+  });
+  document.querySelectorAll('.clear').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.target);
+      target.value = '';
+      const result = btn.closest('.panel').querySelector('.result');
+      if (result) result.replaceChildren();
+      target.focus();
+    });
+  });
+
+  // ---------- Share the verdict (for sending to family) ----------
+  function shareBlock(verdictKey, summary) {
+    const v = VERDICTS[verdictKey] || VERDICTS.unknown;
+    const text = `בדקתי ב-scan.mandylion.co.il והתוצאה: ${v.word}.${summary ? ' ' + summary : ''}\nhttps://scan.mandylion.co.il`;
+    const box = el('div', { class: 'share' },
+      el('a', { href: 'https://wa.me/?text=' + encodeURIComponent(text), target: '_blank', rel: 'noopener noreferrer' }, 'שליחת התוצאה בוואטסאפ'));
+    if (navigator.share) {
+      const btn = el('button', { type: 'button' }, 'שיתוף');
+      btn.addEventListener('click', () => navigator.share({ text }).catch(() => {}));
+      box.append(btn);
+    }
+    return box;
+  }
+
+  function flagsList(flags) {
+    if (!Array.isArray(flags) || !flags.length) return null;
+    return el('ul', { class: 'flags' }, flags.map(f =>
+      el('li', { class: f.level === 'high' ? 'high' : 'info' }, (f.level === 'high' ? '⚠️ ' : 'ℹ️ ') + f.text)));
+  }
 
   // ---------- SMS ----------
   const smsInput = $('#sms-input');
@@ -567,6 +659,10 @@
     } finally {
       setBusy(smsBtn, false);
     }
+  });
+
+  smsInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) smsBtn.click();
   });
 
   function renderSms(data) {
@@ -601,27 +697,15 @@
         'ניתוח הטקסט לא זמין כרגע, ולכן התוצאה מבוססת על בדיקת הקישורים בלבד.'));
     }
 
+    parts.push(shareBlock(data.overall, ai && ai.summary));
     smsResult.replaceChildren(...parts);
   }
 
   function linkRow(r) {
     const v = VERDICTS[r.verdict] || VERDICTS.unknown;
-    let detail;
-    if (r.error === 'quota') {
-      detail = 'הקישור לא נבדק כי השרת עמוס. נסו שוב בעוד דקה.';
-    } else if (r.error) {
-      detail = 'הבדיקה של הקישור נכשלה.';
-    } else if (!r.found) {
-      detail = 'VirusTotal לא מכיר את הכתובת. כתובת חדשה ולא מוכרת היא לפעמים סימן להונאה.';
-    } else {
-      const total = totalEngines(r.stats);
-      const mal = (r.stats && r.stats.malicious) || 0;
-      detail = r.source === 'domain'
-        ? `הכתובת המלאה לא נסרקה. האתר עצמו סומן כזדוני על ידי ${mal} מתוך ${total} מנועי סריקה.`
-        : `${mal} מתוך ${total} מנועי סריקה סימנו את הקישור כזדוני.`;
-      const created = fmtDate(r.domainCreated);
-      if (created) detail += ` האתר נרשם ב-${created}.`;
-    }
+    let detail = urlVerdictLine(r);
+    const created = fmtDate(r.domainCreated);
+    if (created) detail += ` האתר נרשם ב-${created}.`;
 
     const link = safeVtLink(r.link);
     return el('div', { class: 'link-row' },
@@ -630,9 +714,127 @@
         el('span', { class: `chip ${v.cls}` }, v.chip)
       ),
       el('p', { class: 'small' }, detail),
+      flagsList(r.flags),
       link ? el('p', { class: 'small' },
         el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, 'לדוח המלא ב-VirusTotal')) : null
     );
+  }
+
+  // ---------- Link tab ----------
+  const urlInput = $('#url-input');
+  const urlBtn = $('#url-btn');
+  const urlResult = $('#url-result');
+
+  urlInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') urlBtn.click();
+  });
+
+  urlBtn.addEventListener('click', async () => {
+    const url = urlInput.value.trim();
+    if (!url) {
+      showError(urlResult, 'הדביקו בתיבה את הקישור שקיבלתם, ואז לחצו על בדיקה.');
+      urlInput.focus();
+      return;
+    }
+
+    setBusy(urlBtn, true, 'בודק...');
+    urlResult.replaceChildren(el('p', { class: 'status' }, 'בודק את הקישור...'));
+    try {
+      const data = await callApi('/api/url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      }, urlResult);
+      renderUrl(data);
+    } catch (err) {
+      showError(urlResult, err.message);
+    } finally {
+      setBusy(urlBtn, false);
+    }
+  });
+
+  function urlVerdictLine(r) {
+    if (r.error === 'quota') return 'VirusTotal עמוס כרגע, ולכן בדקנו רק סימני אזהרה בכתובת עצמה. נסו שוב בעוד דקה לבדיקה מלאה.';
+    if (r.error) return 'הבדיקה מול VirusTotal נכשלה, ולכן בדקנו רק סימני אזהרה בכתובת עצמה.';
+    if (!r.found) return 'VirusTotal לא מכיר את הכתובת הזו. כתובת חדשה ולא מוכרת היא לפעמים סימן להונאה.';
+    const total = totalEngines(r.stats);
+    const mal = (r.stats && r.stats.malicious) || 0;
+    if (r.source === 'domain') {
+      return mal
+        ? `הכתובת המלאה לא נסרקה, אבל האתר עצמו סומן כזדוני על ידי ${mal} מתוך ${total} מנועי סריקה.`
+        : `הכתובת המלאה עוד לא נסרקה. האתר עצמו לא סומן כזדוני על ידי ${total} מנועי סריקה, אבל זה לא מבטיח שהדף הספציפי בטוח.`;
+    }
+    return mal
+      ? `${mal} מתוך ${total} מנועי סריקה סימנו את הקישור כזדוני.`
+      : `אף אחד מ-${total} מנועי הסריקה לא סימן את הקישור כזדוני.`;
+  }
+
+  function renderUrl(r) {
+    const highFlag = Array.isArray(r.flags) && r.flags.some(f => f.level === 'high');
+    const mal = (r.stats && r.stats.malicious) || 0;
+    const line = highFlag && r.verdict === 'suspicious' && !mal
+      ? 'מנועי הסריקה לא סימנו את הקישור, אבל בכתובת עצמה יש סימני אזהרה רציניים. עדיף לא ללחוץ.'
+      : urlVerdictLine(r);
+    const parts = [verdictBlock(r.verdict, line)];
+
+    if (r.fresh) {
+      parts.push(el('p', { class: 'small block' }, 'הקישור נסרק עכשיו, לבקשתכם, על ידי מנועי הסריקה של VirusTotal.'));
+    }
+
+    const flags = flagsList(r.flags);
+    if (flags) parts.push(el('div', { class: 'block' }, el('h2', {}, 'סימני אזהרה בכתובת'), flags));
+
+    if (r.detections && r.detections.length) {
+      parts.push(el('div', { class: 'block' },
+        el('h2', {}, 'מה המנועים מצאו'),
+        el('ul', {}, r.detections.slice(0, 6).map(d =>
+          el('li', {}, `${d.engine}: `, el('span', { class: 'ltr' }, d.result))))
+      ));
+    }
+
+    const created = fmtDate(r.domainCreated);
+    parts.push(el('dl', { class: 'meta block' },
+      el('dt', {}, 'כתובת'), el('dd', { class: 'ltr' }, r.url || ''),
+      created ? [el('dt', {}, 'האתר נרשם'), el('dd', {}, created)] : null
+    ));
+
+    const link = safeVtLink(r.link);
+    if (link) {
+      parts.push(el('p', { class: 'small block' },
+        el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, 'לדוח המלא ב-VirusTotal')));
+    }
+
+    // Offer a fresh scan when the exact address was never scanned
+    if (!r.fresh && !r.error && r.url && (!r.found || r.source === 'domain')) {
+      parts.push(urlScanBlock(r.url));
+    }
+
+    parts.push(shareBlock(r.verdict, null));
+    urlResult.replaceChildren(...parts);
+  }
+
+  function urlScanBlock(url) {
+    const box = el('div', { class: 'block scan-box' },
+      el('h2', {}, 'לסרוק את הקישור עכשיו?'),
+      el('p', {}, 'אפשר לבקש מ-VirusTotal לפתוח את הקישור ולסרוק אותו עכשיו. זה לוקח בדרך כלל פחות מדקה.'),
+      el('p', { class: 'caution' }, 'הכתובת תישמר ב-VirusTotal וגלויה לחברות אבטחה. אם זה קישור אישי, כמו קישור כניסה או קישור לתשלום שקיבלתם מגוף שאתם מכירים, עדיף לא לשלוח.')
+    );
+    const btn = el('button', { class: 'btn', type: 'button' }, 'סריקת הקישור עכשיו');
+    btn.addEventListener('click', async () => {
+      setBusy(btn, true, 'שולח...');
+      try {
+        const up = await callApi('/api/url/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        }, urlResult);
+        await pollAnalysis(up.analysisId, null, 'url');
+      } catch (err) {
+        showError(urlResult, err.message);
+      }
+    });
+    box.append(btn);
+    return box;
   }
 
   // ---------- File ----------
@@ -737,31 +939,36 @@
         headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) },
         body: file
       }, fileResult);
-      await pollAnalysis(up.analysisId, file.name);
+      await pollAnalysis(up.analysisId, file.name, 'file');
     } catch (err) {
       showError(fileResult, err.message);
     }
   }
 
-  async function pollAnalysis(id, fileName) {
+  async function pollAnalysis(id, fileName, kind) {
+    const isUrl = kind === 'url';
+    const target = isUrl ? urlResult : fileResult;
     const started = Date.now();
     const status = el('p', { class: 'status' });
-    fileResult.replaceChildren(status);
+    target.replaceChildren(status);
     const tick = () => {
       const sec = Math.round((Date.now() - started) / 1000);
-      status.textContent = `הקובץ נשלח. מנועי הסריקה בודקים אותו עכשיו (${sec} שניות). זה לוקח בדרך כלל דקה עד שלוש, השאירו את הדף פתוח.`;
+      status.textContent = isUrl
+        ? `הקישור נשלח. מנועי הסריקה בודקים אותו עכשיו (${sec} שניות). השאירו את הדף פתוח.`
+        : `הקובץ נשלח. מנועי הסריקה בודקים אותו עכשיו (${sec} שניות). זה לוקח בדרך כלל דקה עד שלוש, השאירו את הדף פתוח.`;
     };
     tick();
     const timer = setInterval(tick, 1000);
     let failures = 0;
     try {
       for (let i = 0; i < 20; i++) {
-        await sleep(i === 0 ? 15000 : 20000);
+        await sleep(i === 0 ? (isUrl ? 10000 : 15000) : 20000);
         try {
           const r = await callApi(`/api/analysis/${encodeURIComponent(id)}`, {}, el('div'));
           failures = 0;
           if (r.done) {
-            renderFile(r, fileName, null);
+            if (isUrl) renderUrl(r);
+            else renderFile(r, fileName, null);
             return;
           }
         } catch (err) {
@@ -769,9 +976,11 @@
           if (failures >= 3) throw err;
         }
       }
-      showError(fileResult, 'הסריקה לוקחת יותר מהרגיל. בחרו שוב את אותו קובץ בעוד כמה דקות, והתוצאה תופיע.');
+      showError(target, isUrl
+        ? 'הסריקה לוקחת יותר מהרגיל. בדקו שוב את אותו קישור בעוד כמה דקות, והתוצאה תופיע.'
+        : 'הסריקה לוקחת יותר מהרגיל. בחרו שוב את אותו קובץ בעוד כמה דקות, והתוצאה תופיע.');
     } catch (err) {
-      showError(fileResult, err.message);
+      showError(target, err.message);
     } finally {
       clearInterval(timer);
     }
@@ -855,6 +1064,20 @@
 
     fileResult.replaceChildren(...parts);
   }
+
+  // ---------- Prefill from the address: ?text=... or ?url=... ----------
+  (function prefill() {
+    const q = new URLSearchParams(location.search);
+    const text = q.get('text');
+    const url = q.get('url');
+    if (url && !text) {
+      urlInput.value = url.slice(0, 2000);
+      selectTab($('#tab-url'));
+    } else if (text) {
+      smsInput.value = (text + (url ? '\n' + url : '')).slice(0, 2000);
+    }
+    if (text || url) history.replaceState(null, '', location.pathname);
+  })();
 </script>
 </body>
 </html>
